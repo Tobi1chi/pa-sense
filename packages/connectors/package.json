@@ -1,0 +1,9 @@
+{
+  "name": "@pa-sense/connectors",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@pa-sense/core": "0.1.0" }
+}

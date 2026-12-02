@@ -1,0 +1,19 @@
+{
+  "name": "@pa-sense/dsh",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=24.9.0", "dsh": ">=0.2.2-rc.5 <0.3.0" },
+  "main": "./src/plugin.ts",
+  "exports": { ".": "./src/plugin.ts" },
+  "bin": { "pa-sense": "./bin/pa-sense.ts" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "dependencies": { "@pa-sense/connectors": "0.1.0", "@pa-sense/core": "0.1.0" },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-home-paths": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "~3.19.0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@pa-sense/core",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "exports": { ".": "./src/index.ts" }
+}
