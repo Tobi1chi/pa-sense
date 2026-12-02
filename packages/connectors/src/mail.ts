@@ -2,11 +2,11 @@ import { InvalidSourceEvent, type SourceConnector, type SourceEvent, type Source
 
 type Address = { name?: string; address: string };
 interface MailHit {
-  id: string; date: string; subject: string; from: Address[]; to: Address[];
+  id: string; date: string; subject: string; from: Address; to: Address[];
   folder: "inbox" | "sent"; threadId: string; excerpt: string; replied: boolean;
 }
 interface MailMessage {
-  id: string; date: string; subject: string; text: string; from: Address[]; to: Address[];
+  id: string; date: string; subject: string; text: string; from: Address; to: Address[];
   folder: "inbox" | "sent"; truncated: boolean; nextOffset?: number;
 }
 
@@ -27,7 +27,7 @@ function item(row: MailHit | MailMessage, threadId = "threadId" in row ? row.thr
   return {
     ref: row.id, at: row.date, kind: "mail", text: "excerpt" in row ? row.excerpt : row.text, title: row.subject,
     meta: {
-      from: row.from.map(formatAddress), to: row.to.map(formatAddress), folder: row.folder, threadId,
+      from: formatAddress(row.from), to: row.to.map(formatAddress), folder: row.folder, threadId,
       ...("replied" in row ? { replied: row.replied } : { truncated: row.truncated || row.nextOffset !== undefined }),
     },
   };

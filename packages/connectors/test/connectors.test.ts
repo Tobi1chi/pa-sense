@@ -8,7 +8,7 @@ const clocks = [times.from, times.inside, times.to];
 defineConformance("邮件连接器", () => {
   const refs: [string, string, string] = ["mail:1", "mail:2", "mail:3"];
   const messages = clocks.map((date, i) => ({
-    id: refs[i], date, subject, text: subject, from: [], to: [], folder: "inbox" as const, truncated: false,
+    id: refs[i], date, subject, text: subject, from: { name: "老王", address: "wang@example.test" }, to: [], folder: "inbox" as const, truncated: false,
   }));
   let deliver: Parameters<MailSource["subscribeNew"]>[0] | undefined;
   const mail: MailSource = {
@@ -25,6 +25,22 @@ defineConformance("邮件连接器", () => {
       id: "pa-mail:test:one@example.test", kind: "mail.new", occurredAt: times.from, summary: subject, refs: [refs[0], "thread:1"],
     });
   } };
+});
+
+test("mail items carry the sender as pa-mail reports it (one address)", async () => {
+  const row = { id: "mail:9", date: times.inside, subject: "报价", text: "可以确认报价吗？", excerpt: "可以确认报价吗？",
+    from: { name: "老王", address: "wang@example.test" }, to: [{ address: "me@example.test" }], folder: "inbox" as const,
+    threadId: "thread:9", replied: false, truncated: false };
+  const mail: MailSource = {
+    status: () => [{ state: "connected" }],
+    search: () => [row],
+    read: () => ({ threadId: "thread:9", messages: [row] }),
+    subscribeNew: () => () => {},
+  };
+  const connector = createMailConnector(mail);
+  const [hit] = await connector.search!("报价", {}, 5);
+  const [read] = await connector.read!("mail:9");
+  assert.deepEqual([hit.meta?.from, read.meta?.from], ["老王 <wang@example.test>", "老王 <wang@example.test>"]);
 });
 
 defineConformance("日程连接器", () => {
