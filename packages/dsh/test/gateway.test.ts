@@ -172,7 +172,7 @@ test("插件动态挂上邮件事件端口，邮件事件只用感知名称投�
   ctx.provide("paAgentmsg", { async publish(record: Event) { seen.push(record); return accepted; } });
   const before = await call("source_list");
   assert.deepEqual(before.sources.map((source: { id: string; status: string }) => [source.id, source.status]),
-    [["mail", "needs-config"], ["calendar", "needs-config"]]);
+    [["mail", "needs-config"], ["calendar", "needs-config"], ["rss", "needs-config"]]);
   let deliver: Parameters<MailSource["subscribeNew"]>[0] | undefined;
   const mail: MailSource = {
     status: () => [{ state: "connected" }], search: () => [], read: () => ({ threadId: "thread:1", messages: [] }),
@@ -210,4 +210,30 @@ test("停用邮件连接器时声明由 pa-mail 直投", async t => {
   const listed = await call("source_list");
   assert.equal(ctx.paSense.routesMail, false);
   assert.match(listed.sources.find((source: { id: string }) => source.id === "mail").detail, /已停用/);
+});
+
+test("CLI 可管理 RSS 订阅配置，插件读取配置后正确停用或挂载", async t => {
+  const dir = dataDir(t);
+  const bin = new URL("../bin/pa-sense.ts", import.meta.url).pathname;
+  const runCli = (...args: string[]) => spawnSync(process.execPath, [bin, ...args], { env: { PA_DATA_DIR: dir }, encoding: "utf8" });
+
+  assert.equal(runCli("rss", "add", "https://example.test/feed.xml", "示例博客").status, 0);
+  const listed = runCli("rss", "list");
+  assert.equal(listed.status, 0);
+  assert.match(listed.stdout, /示例博客/);
+  assert.match(listed.stdout, /https:\/\/example\.test\/feed\.xml/);
+
+  assert.equal(runCli("rss", "disable").status, 0);
+  const { ctx, call } = toolsContext();
+  const fiber = ctx.plugin(plugin, { dataDir: dir });
+  t.after(() => fiber.dispose());
+  await until(() => !!ctx.paSense);
+  const sources = await call("source_list");
+  const rss = sources.sources.find((s: { id: string }) => s.id === "rss");
+  assert.equal(rss.status, "needs-config");
+  assert.match(rss.detail, /已停用/);
+
+  assert.equal(runCli("rss", "remove", "示例博客").status, 0);
+  const afterRemove = runCli("rss", "list");
+  assert.match(afterRemove.stdout, /还没有配置 RSS 订阅/);
 });

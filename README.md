@@ -1,13 +1,17 @@
 # PA 来源接入
 
-把邮件、日程和待办接到 DeepSeek Harness。注意力中枢和夜间整理通过同一套只读工具取原文。
+把邮件、日程、待办和 RSS 订阅接到 DeepSeek Harness。主 PA、注意力中枢和夜间整理通过同一套只读工具取原文。
 
 ## 使用
 
-需要 Node.js 24.9 或更新版本，以及 DeepSeek Harness 0.2.2-rc.5。在 PA 的 profile 中启用 `@pa-sense/dsh`，安装 `@pa-mail/dsh` 和 `@pa-agenda/dsh` 后会自动接入对应来源。邮箱仍使用 pa-mail 自己的账号配置。日程和待办沿用 pa-agenda 的数据。
+需要 Node.js 24.9 或更新版本，以及 DeepSeek Harness 0.2.2-rc.5。在 PA 的 profile 中启用 `@pa-sense/dsh`，安装 `@pa-mail/dsh` 和 `@pa-agenda/dsh` 后会自动接入对应来源；添加 RSS 订阅后会自动轮询归档并推送新条目。邮箱仍使用 pa-mail 自己的账号配置。日程和待办沿用 pa-agenda 的数据。
 
 ```sh
 pa-sense status
+pa-sense rss add https://example.com/feed.xml 示例博客
+pa-sense rss list
+pa-sense rss test https://example.com/feed.xml
+pa-sense rss remove 示例博客
 npm test
 npm run typecheck
 ```
@@ -22,7 +26,7 @@ npm run typecheck
 
 时间范围含起点、不含终点，使用带时区的 ISO 时间。未指定日程范围时，日程搜索展开最近 30 天和未来 90 天内的实例；提供过去的范围也可以查历史实例。待办可查已完成的记录。来源内容会带外部内容标记。发邮件、改日程和待办用各模块自己的工具。
 
-邮件由 pa-mail 存档，每封新来信通过网关发一次 `sense.mail.new`。授权异常走 `sense.mail.account`，作为系统提醒直接送达。pa-mail 单独运行、邮件连接器停用或配置无法读取时，继续从自己的队列直投。网关会在总线暂不可用时保留事件，重启后用相同编号补投。总线拒绝的事件留在 SQLite，用 `pa-sense status` 查看。已送达事件的去重编号保留 30 天。
+邮件由 pa-mail 存档，每封新来信通过网关发一次 `sense.mail.new`。授权异常走 `sense.mail.account`，作为系统提醒直接送达。pa-mail 单独运行、邮件连接器停用或配置无法读取时，继续从自己的队列直投。RSS 订阅配置存于 `$PA_DATA_DIR/pa-sense/rss/config.json`，归档存于 `$PA_DATA_DIR/pa-sense/rss/rss.sqlite`；支持 RSS 2.0 / Atom 1.0 与 ETag/Last-Modified 条件请求，首次抓取只归档不刷屏，后续新增条目推送 `sense.rss.item`（引用形如 `rss:<16位哈希>`）。网关会在总线暂不可用时保留事件，重启后用相同编号补投。总线拒绝的事件留在 SQLite，用 `pa-sense status` 查看。已送达事件的去重编号保留 30 天。
 
 ## 接入其他来源
 
